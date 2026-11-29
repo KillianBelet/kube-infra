@@ -1,4 +1,4 @@
-# Monitoring : kube-prometheus-stack (#45, #47)
+# Monitoring : kube-prometheus-stack (#45, #47, #58)
 
 Prometheus collecte les métriques du cluster, des nœuds et de l'application. Alertmanager reçoit les
 alertes de Prometheus. node-exporter tourne sur chaque nœud. Grafana affiche le tout.
@@ -70,7 +70,7 @@ Rien n'est créé à la main : tout vient de Git et revient à l'identique quand
 | Datasource Alertmanager | ajoutée par le chart, uid `alertmanager` |
 | Datasource Loki | `additionalDataSources`, uid `loki`, `http://loki.logging.svc.cluster.local:3100` (#46 : garder ce nom de Service, ou changer l'URL ici) |
 | Dashboards cluster, nœuds, pods, control plane | ceux du chart (`defaultDashboardsEnabled`), dossier General |
-| Dashboard « Application kube-app » | `manifests/dashboards/kube-app.json`, dossier kube12 : replicas, un pod par nœud, redémarrages, CPU, mémoire |
+| Dashboard « Application kube-app » | `manifests/dashboards/kube-app.json`, dossier kube12 : replicas, un pod par nœud, redémarrages, targets, base joignable, requêtes, latence, erreurs 5xx, CPU, mémoire |
 
 Le sidecar de Grafana charge toute ConfigMap qui a le label `grafana_dashboard: "1"`, dans tous les namespaces.
 Pour ajouter un dashboard : l'exporter en JSON depuis Grafana, le poser dans `manifests/dashboards/`, l'ajouter au
@@ -86,7 +86,18 @@ GRAFANA_ADMIN_PASSWORD=<nouveau> ./platform/monitoring/seal-secrets.sh   # le ch
 
 Le mot de passe actuel est gardé hors de Git (gestionnaire de mots de passe de l'équipe).
 
-## 5. Vérifier
+## 5. Métriques de l'application (#58)
+
+| Métrique | D'où | Collecte |
+|---|---|---|
+| `app_up`, `app_db_up`, `app_counter_total` | `/metrics` de l'app, port 9090 de chaque replica | ServiceMonitor `kube-app` (repo `kube-app`, `deploy/base`) |
+| `traefik_service_requests_total` (par code), `traefik_service_request_duration_seconds` | Traefik, port 9100 | PodMonitor `traefik` (`manifests/traefik-podmonitor.yaml`) |
+
+PHP ne garde rien entre deux requêtes : le nombre de requêtes, la latence et les erreurs viennent de Traefik, qui
+voit passer tout le trafic de l'Ingress. Le service de l'application y porte le label
+`service="app-kube-app-80@kubernetes"`.
+
+## 6. Vérifier
 
 ```bash
 kubectl -n argocd get application kube-prometheus-stack
@@ -102,7 +113,7 @@ kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090
 curl -s localhost:9090/api/v1/targets | jq -r '.data.activeTargets[] | "\(.health) \(.labels.job) \(.scrapeUrl)"' | sort
 ```
 
-Toutes les lignes doivent commencer par `up`.
+Toutes les lignes doivent commencer par `up`, dont les 3 replicas du job `kube-app` et Traefik.
 
 Grafana :
 
@@ -118,9 +129,10 @@ node-exporter x3, kube-proxy x3, controller-manager, scheduler, etcd, coredns, k
 Prometheus, Alertmanager), volumes liés en `efs-sc`, aucun refus des ValidatingAdmissionPolicies. Config kubeadm
 de prod validée avec `kubeadm config validate`. Grafana (#47) : 3 datasources et 30 dashboards en HTTPS par la
 route `grafana`, requête Prometheus OK depuis Grafana (3 replicas de l'application), dashboards identiques après
-suppression du pod. Pas encore testé sur AWS.
+suppression du pod. Métriques de l'application (#58) : job `kube-app` avec 3 targets `up`, `app_db_up` à 1,
+target Traefik `up`, requêtes par code et latence p95 calculées après un peu de trafic. Pas encore testé sur AWS.
 
-## 6. Dépannage
+## 7. Dépannage
 
 | Symptôme | Piste |
 |---|---|
