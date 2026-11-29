@@ -139,7 +139,8 @@ kubectl -n dex rollout restart deployment dex
 ```
 
 Validé hors cluster : rendu des deux charts en local et en prod, Secret de config refusé sans `baseDomain`, secrets
-scellés avec le certificat de l'équipe. Pas encore testé sur kind ni sur AWS.
+scellés avec le certificat de l'équipe. Sur kind (avec Keycloak) : `test-dex.sh` passe entièrement. Pas encore testé
+sur AWS.
 
 ## 6. Choix
 
@@ -160,6 +161,8 @@ scellés avec le certificat de l'équipe. Pas encore testé sur kind ni sur AWS.
 |---|---|
 | pod en `CrashLoopBackOff`, `failed to get provider` | Keycloak pas encore prêt (dex repart tout seul), ou `keycloakInternalURL` faux |
 | `CreateContainerConfigError` | Secret `dex-secrets` absent : `kubectl -n dex describe sealedsecret dex-secrets`, clé d'équipe |
+| `CreateContainerConfigError`, `image has non-numeric user (dex)` | `runAsUser: 1001` retiré de `platform/dex/values.yaml` |
+| `CrashLoopBackOff`, `cannot create temp file: open /tmp/...: read-only file system` | volume `tmp` retiré de `platform/dex/values.yaml` |
 | Keycloak : `Invalid client or Invalid client credentials` | `KEYCLOAK_CLIENT_SECRET` différent du secret du client dans Keycloak (§ 3) |
 | Keycloak : `Invalid parameter: redirect_uri` | realm importé avec un autre domaine que `baseDomain` de dex |
 | dex : `missing "name" claim` | `userNameKey` retiré de la config |
