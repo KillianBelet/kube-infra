@@ -19,9 +19,30 @@ spec:
         releaseName: headlamp
         valueFiles:
           - $values/platform/headlamp/values.yaml
+        # SSO via dex (#51), prod seulement : l'apiserver de kind n'a pas l'OIDC (docs/kubectl-oidc.md).
+        # À chaque recréation de l'infra : <IP publique de kube-1>.sslip.io, comme apps/prod/dex.yaml
+        valuesObject:
+          config:
+            oidc:
+              externalSecret:
+                enabled: true
+                name: headlamp-oidc
+                hasScopes: true
+          env:
+            - name: OIDC_ISSUER_URL
+              value: https://dex.a-renseigner.sslip.io
+            - name: OIDC_CALLBACK_URL
+              value: https://headlamp.a-renseigner.sslip.io/oidc-callback
+            # audience kubernetes : le jeton est accepté par l'apiserver (trustedPeers dans dex)
+            - name: OIDC_SCOPES
+              value: profile,email,groups,offline_access,audience:server:client_id:kubernetes,audience:server:client_id:headlamp
     - repoURL: https://github.com/KillianBelet/kube-infra
       targetRevision: develop
       ref: values
+    # secret OIDC scellé (client headlamp de dex)
+    - repoURL: https://github.com/KillianBelet/kube-infra
+      targetRevision: develop
+      path: platform/headlamp/manifests
   destination:
     server: https://kubernetes.default.svc
     namespace: headlamp
@@ -31,6 +52,7 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
     retry:
       limit: 5
       backoff:

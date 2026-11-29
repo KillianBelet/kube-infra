@@ -1,0 +1,14 @@
+# Secret OIDC de Headlamp (#51), deuxième source de apps/prod/headlamp.yaml. Voir docs/headlamp.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: headlamp
+
+# Créé avant le pod
+commonAnnotations:
+  argocd.argoproj.io/sync-wave: "-1"
+
+resources:
+  - headlamp-oidc.sealed.yaml

@@ -53,6 +53,9 @@ staticClients:
     redirectURIs:
       - http://localhost:8000
       - http://localhost:18000
+    # Headlamp peut demander un jeton dont l'audience est kubernetes, accepté par l'apiserver (#51)
+    trustedPeers:
+      - headlamp
   - id: argocd
     name: Argo CD
     secretEnv: ARGOCD_CLIENT_SECRET

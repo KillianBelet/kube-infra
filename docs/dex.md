@@ -86,10 +86,10 @@ Clients → dex → Credentials), puis `KEYCLOAK_CLIENT_SECRET=<nouvelle valeur>
 
 | Client | Redirect URIs | Utilisé par |
 |---|---|---|
-| `kubernetes` | `http://localhost:8000`, `http://localhost:18000` | kubectl via kubelogin (#42) |
+| `kubernetes` | `http://localhost:8000`, `http://localhost:18000` | kubectl via kubelogin (#42) ; fait confiance à `headlamp` (`trustedPeers`, #51) |
 | `argocd` | `https://argocd.<IP>.sslip.io/auth/callback`, `http://localhost:8085/auth/callback` (CLI) | Argo CD |
 | `grafana` | `https://grafana.<IP>.sslip.io/login/generic_oauth` | Grafana (#47) |
-| `headlamp` | `https://headlamp.<IP>.sslip.io/oidc-callback` | Headlamp (#50) |
+| `headlamp` | `https://headlamp.<IP>.sslip.io/oidc-callback` | Headlamp (#51), jetons avec l'audience `kubernetes` |
 
 Pour brancher un outil :
 
