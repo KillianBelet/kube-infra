@@ -11,3 +11,11 @@ prometheus:
           resources:
             requests:
               storage: 2Gi
+
+# Grafana : adresse publique et page de login de dex (#48)
+grafana:
+  grafana.ini:
+    server:
+      root_url: https://grafana.127.0.0.1.sslip.io
+    auth.generic_oauth:
+      auth_url: https://dex.127.0.0.1.sslip.io/auth

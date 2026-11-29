@@ -9,6 +9,7 @@ labels:
 
 resources:
   - grafana-admin.sealed.yaml
+  - grafana-oauth.sealed.yaml
   - traefik-podmonitor.yaml
   - alert-rules.yaml
   - alertmanager-discord.yaml

@@ -1,0 +1,15 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: grafana-oauth
+  labels:
+    app.kubernetes.io/name: grafana
+  namespace: monitoring
+spec:
+  encryptedData:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: AgC1lsW2gZoBhuHQoxo2n9TrWPBHouOpee9zZYN8/kJz0c18Wt8LOftPiTA0zFxK8YO/PYmlnqtLL4i6dTRkYYdBaRNloPeE7xg3ZTrkD6mniw6d3NM0LpcqDPsGE6DWc02nO9FZ+ftzU8Otu6Yh1ntYzfJjkVzRLLxHz3BJe3kNWpeCgLQHKo4QIliCL1oTa6RWuuXuP+aGzOms9q9tat1dtcy18nWka3PJa1ogaVO4xoHHXEvGyBFBx+5AxK/k/E8/PJsTRsXNU07skASodvW+F96s5gvpaB3RTtMB2k1yHnrXBBEUYWQCidQVqeDWZsPor2rWDm4o+1AM78jcd651HN0/5BclOXqJr3l2y0cz7SPPMieeb9fuEGw//gDYgHbhEk4E3YhRJmEbvBHEysAIYuLP/9QLIFcqKiHczDnwL3wHdD2OcXujqTL8lMZJhLsbe7IcODL9KV2gp0gzs02I+0Lv43c5m/3H/sxWqLSaBjxxEPIfPf2O/R+jG2a5/0XwJqHmnY8+6rh12ocqqrKItnz3Gy3G10UhF0e5w4MSR/aZwUFm1rxYX9FQ2vcBYxBkwteqCIi6vfCI03rtZdyjU50WLcfmERQY6KUUdskF8TWqP2VeNjh3CCEGlCy7uTQrh42QK4Y4Ksz06iAJpeKIPpf17DJQiK5Y2XuKZiaeapKENeUJfQSvo7yjINMke1VtQEMVF1VzLmjEaMXt2VJKt3X/SdI0qV/YWklWm4Wb8g==
+  template:
+    metadata:
+      name: grafana-oauth
+      namespace: monitoring
