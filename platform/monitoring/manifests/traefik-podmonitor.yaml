@@ -1,0 +1,18 @@
+# Métriques de Traefik (#58) : requêtes, latence et codes HTTP par service, dont l'application.
+# Le chart Traefik les expose déjà (entrypoint metrics, port 9100) ; pas de Service dédié.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+spec:
+  namespaceSelector:
+    matchNames: [traefik]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
