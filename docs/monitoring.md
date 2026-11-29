@@ -1,4 +1,4 @@
-# Monitoring : kube-prometheus-stack (#45, #47, #58)
+# Monitoring : kube-prometheus-stack (#45, #47, #58, #59)
 
 Prometheus collecte les métriques du cluster, des nœuds et de l'application. Alertmanager reçoit les
 alertes de Prometheus. node-exporter tourne sur chaque nœud. Grafana affiche le tout.
@@ -24,7 +24,10 @@ déclare son propre `ServiceMonitor` (#58).
 | `platform/monitoring/values-local.yaml` | local : rétention et volume plus petits |
 | `platform/monitoring/manifests/` | secret admin de Grafana (scellé) et dashboards, deuxième source de l'Application |
 | `platform/monitoring/manifests/dashboards/*.json` | dashboards maison, un fichier par dashboard |
-| `platform/monitoring/seal-secrets.sh` | scelle les secrets du namespace `monitoring` |
+| `platform/monitoring/seal-secrets.sh` | scelle les secrets du namespace `monitoring` (admin Grafana, webhook Discord) |
+| `platform/monitoring/manifests/alert-rules.yaml` | règles d'alerte du projet (#59) |
+| `platform/monitoring/manifests/alertmanager-discord.yaml` | routage des alertes vers Discord (#59) |
+| `platform/monitoring/test-alert.sh` | envoie une alerte de test |
 
 ## 2. Ce qui est déployé
 
@@ -97,7 +100,42 @@ PHP ne garde rien entre deux requêtes : le nombre de requêtes, la latence et l
 voit passer tout le trafic de l'Ingress. Le service de l'application y porte le label
 `service="app-kube-app-80@kubernetes"`.
 
-## 6. Vérifier
+## 6. Alertes (#59)
+
+Règles du projet (`PrometheusRule kube12-alerts`), en plus des règles par défaut du chart :
+
+| Alerte | Condition | Sévérité |
+|---|---|---|
+| `NoeudDown` | node-exporter ne répond plus ou nœud non Ready, 2 min | critical |
+| `DisqueNoeudPresquePlein` | moins de 15 % libres sur `/` d'un nœud, 10 min | warning |
+| `PodCrashLoop` | un conteneur en `CrashLoopBackOff`, 5 min | warning |
+| `VolumePresquePlein` | un PVC à moins de 15 % libres, 10 min (EFS annonce une taille énorme : ne se déclenche qu'en local) | warning |
+| `AppIndisponible` | aucune copie de l'app disponible ou lue par Prometheus, 2 min | critical |
+| `AppDegradee` | moins de 3 copies, 5 min | warning |
+| `AppBaseInjoignable` | `app_db_up = 0`, 2 min | critical |
+| `AppErreurs5xx` | plus de 5 % de 5xx sur l'app (Traefik), 5 min | warning |
+
+Routage : `AlertmanagerConfig discord` envoie les alertes `warning` et `critical` de tous les namespaces sur un
+salon Discord (regroupées par alerte et namespace, rappel toutes les 4 h, message à la résolution). `Watchdog`
+(sévérité `none`) n'y va pas. Une alerte `critical` masque la `warning` du même nom et du même namespace.
+
+Le webhook du salon (Discord → Paramètres du salon → Intégrations → Webhooks) est scellé :
+
+```bash
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/... ./platform/monitoring/seal-secrets.sh
+git add platform/monitoring/manifests
+```
+
+Sans ce secret, l'opérateur ignore la config Discord : Alertmanager tourne mais n'envoie rien.
+
+Test :
+
+```bash
+./platform/monitoring/test-alert.sh            # « [WARNING] AlerteDeTest » sur Discord, puis [RÉSOLU] ~5 min après
+kubectl -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093   # http://localhost:9093
+```
+
+## 7. Vérifier
 
 ```bash
 kubectl -n argocd get application kube-prometheus-stack
@@ -130,9 +168,11 @@ Prometheus, Alertmanager), volumes liés en `efs-sc`, aucun refus des Validating
 de prod validée avec `kubeadm config validate`. Grafana (#47) : 3 datasources et 30 dashboards en HTTPS par la
 route `grafana`, requête Prometheus OK depuis Grafana (3 replicas de l'application), dashboards identiques après
 suppression du pod. Métriques de l'application (#58) : job `kube-app` avec 3 targets `up`, `app_db_up` à 1,
-target Traefik `up`, requêtes par code et latence p95 calculées après un peu de trafic. Pas encore testé sur AWS.
+target Traefik `up`, requêtes par code et latence p95 calculées après un peu de trafic. Alertes (#59) : 8 règles
+chargées sans erreur, route Discord générée sans filtre de namespace, alerte de test reçue au format Discord par un
+faux webhook dans le cluster (titre `[WARNING] AlerteDeTest`, résumé et description). Pas encore testé sur AWS.
 
-## 7. Dépannage
+## 8. Dépannage
 
 | Symptôme | Piste |
 |---|---|
@@ -141,4 +181,5 @@ target Traefik `up`, requêtes par code et latence p95 calculées après un peu 
 | Application `OutOfSync` sur les CRDs | `ServerSideApply=true` retiré de l'Application (CRDs trop grosses pour `kubectl apply`) |
 | dashboard absent de Grafana | ConfigMap sans le label `grafana_dashboard: "1"`, ou JSON invalide : `kubectl -n monitoring logs deploy/kube-prometheus-stack-grafana -c grafana-sc-dashboard` |
 | Grafana : `Invalid username or password` avec le compte admin | secret `grafana-admin` changé après le premier démarrage : Grafana garde l'ancien mot de passe jusqu'à la recréation du pod |
+| rien sur Discord | secret `alertmanager-discord` absent ou webhook supprimé : `kubectl -n monitoring logs deploy/kube-prometheus-stack-operator \| grep -i discord`, puis `kubectl -n monitoring logs alertmanager-kube-prometheus-stack-alertmanager-0` |
 | un `ServiceMonitor` n'apparaît pas dans les targets | le Service n'a pas le port nommé dans le `ServiceMonitor`, ou les labels du `selector` ne correspondent pas |

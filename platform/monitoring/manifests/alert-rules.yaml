@@ -1,0 +1,87 @@
+# Alertes du cluster (#59), en plus des règles par défaut du chart. Voir docs/monitoring.md § 6.
+# severity : critical = service coupé, warning = dégradé.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kube12-alerts
+  labels:
+    app.kubernetes.io/name: prometheus
+spec:
+  groups:
+    - name: kube12.noeuds
+      rules:
+        - alert: NoeudDown
+          expr: up{job="node-exporter"} == 0 or kube_node_status_condition{condition="Ready",status="true"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Nœud {{ $labels.instance }}{{ $labels.node }} injoignable"
+            description: "node-exporter ne répond plus ou le nœud n'est plus Ready depuis 2 min."
+        - alert: DisqueNoeudPresquePlein
+          expr: |
+            node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+              / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} < 0.15
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disque presque plein sur {{ $labels.instance }}"
+            description: "Moins de 15 % libres sur / ({{ $value | humanizePercentage }})."
+    - name: kube12.pods
+      rules:
+        - alert: PodCrashLoop
+          expr: max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}) == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} redémarre en boucle"
+            description: "Conteneur {{ $labels.container }} en CrashLoopBackOff depuis 5 min."
+        - alert: VolumePresquePlein
+          expr: |
+            kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.15
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} presque plein"
+            description: "Moins de 15 % libres ({{ $value | humanizePercentage }})."
+    - name: kube12.application
+      rules:
+        - alert: AppIndisponible
+          expr: |
+            (sum(kube_deployment_status_replicas_available{namespace="app",deployment="kube-app"}) or vector(0)) == 0
+              or (sum(up{job="kube-app"}) or vector(0)) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Application indisponible"
+            description: "Aucune copie de kube-app ne répond depuis 2 min."
+        - alert: AppDegradee
+          expr: kube_deployment_status_replicas_available{namespace="app",deployment="kube-app"} < 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Application dégradée : {{ $value }} copie(s) sur 3"
+            description: "Il manque des copies de kube-app depuis 5 min (nœud perdu, pod qui ne démarre pas)."
+        - alert: AppBaseInjoignable
+          expr: min(app_db_up{job="kube-app"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "L'application ne joint plus la base MySQL"
+            description: "app_db_up = 0 sur au moins une copie depuis 2 min."
+        - alert: AppErreurs5xx
+          expr: |
+            sum(rate(traefik_service_requests_total{service="app-kube-app-80@kubernetes",code=~"5.."}[5m]))
+              / sum(rate(traefik_service_requests_total{service="app-kube-app-80@kubernetes"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Plus de 5 % d'erreurs 5xx sur l'application"
+            description: "{{ $value | humanizePercentage }} des requêtes en erreur sur 5 min."

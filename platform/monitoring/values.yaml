@@ -112,6 +112,10 @@ prometheus:
 # ---------- Alertmanager ----------
 alertmanager:
   alertmanagerSpec:
+    # Les routes des AlertmanagerConfig (manifests/alertmanager-discord.yaml) reçoivent les alertes
+    # de tous les namespaces, pas seulement de monitoring
+    alertmanagerConfigMatcherStrategy:
+      type: None
     storage:
       volumeClaimTemplate:
         spec:
