@@ -5,6 +5,8 @@
 #
 # grafana-admin (#47) : compte admin local de Grafana. Mot de passe généré si le fichier n'existe
 # pas, ou pris dans GRAFANA_ADMIN_PASSWORD. Affiché une seule fois : le garder hors de Git.
+# alertmanager-discord (#59) : webhook du salon Discord des alertes, si DISCORD_WEBHOOK_URL est fourni
+#   DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/... ./platform/monitoring/seal-secrets.sh
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -35,4 +37,17 @@ if [ -n "${GRAFANA_ADMIN_PASSWORD:-}" ] || [ ! -f "$OUT/grafana-admin.sealed.yam
   [ -n "${GRAFANA_ADMIN_PASSWORD:-}" ] || echo "Mot de passe admin Grafana (affiché une seule fois) : $pw"
 else
   echo "Inchangé : grafana-admin"
+fi
+
+if [ -n "${DISCORD_WEBHOOK_URL:-}" ]; then
+  kubectl create secret generic alertmanager-discord --namespace "$NAMESPACE" \
+    --from-literal=webhook-url="$DISCORD_WEBHOOK_URL" \
+    --dry-run=client -o yaml | seal alertmanager alertmanager-discord.sealed.yaml
+  if ! grep -q "alertmanager-discord.sealed.yaml" "$OUT/kustomization.yaml"; then
+    awk '{ print } /^  - grafana-admin.sealed.yaml$/ { print "  - alertmanager-discord.sealed.yaml" }' \
+      "$OUT/kustomization.yaml" > "$OUT/kustomization.yaml.tmp"
+    mv "$OUT/kustomization.yaml.tmp" "$OUT/kustomization.yaml"
+  fi
+else
+  echo "DISCORD_WEBHOOK_URL absent : alertmanager-discord non modifié"
 fi

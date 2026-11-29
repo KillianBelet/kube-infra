@@ -1,0 +1,33 @@
+# Routage des alertes vers Discord (#59). Le webhook est dans le Secret alertmanager-discord
+# (scellé, seal-secrets.sh). Sans ce Secret, l'opérateur ignore cette config : pas de
+# notification, mais Alertmanager tourne normalement.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord
+  labels:
+    app.kubernetes.io/name: alertmanager
+spec:
+  route:
+    receiver: discord
+    matchers:
+      - name: severity
+        matchType: "=~"
+        value: "warning|critical"
+    groupBy: [alertname, namespace]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 4h
+  receivers:
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-discord
+            key: webhook-url
+          sendResolved: true
+          username: Alertmanager kube-12
+          title: '{{ if eq .Status "firing" }}[{{ .CommonLabels.severity | toUpper }}]{{ else }}[RÉSOLU]{{ end }} {{ .CommonLabels.alertname }}'
+          message: |-
+            {{ range .Alerts }}**{{ .Annotations.summary }}**
+            {{ .Annotations.description }}
+            {{ end }}

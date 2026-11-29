@@ -10,6 +10,8 @@ labels:
 resources:
   - grafana-admin.sealed.yaml
   - traefik-podmonitor.yaml
+  - alert-rules.yaml
+  - alertmanager-discord.yaml
 
 # Un dashboard = un fichier JSON de dashboards/, chargé par le sidecar de Grafana
 # (label grafana_dashboard=1) dans le dossier kube12.
