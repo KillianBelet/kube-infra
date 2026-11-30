@@ -19,6 +19,14 @@ spec:
         releaseName: kube-prometheus-stack
         valueFiles:
           - $values/platform/monitoring/values.yaml
+        # À chaque recréation de l'infra : <IP publique de kube-1>.sslip.io, comme apps/prod/dex.yaml
+        valuesObject:
+          grafana:
+            grafana.ini:
+              server:
+                root_url: https://grafana.a-renseigner.sslip.io
+              auth.generic_oauth:
+                auth_url: https://dex.a-renseigner.sslip.io/auth
     - repoURL: https://github.com/KillianBelet/kube-infra
       targetRevision: develop
       ref: values

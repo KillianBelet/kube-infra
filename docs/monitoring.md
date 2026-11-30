@@ -1,4 +1,4 @@
-# Monitoring : kube-prometheus-stack (#45, #47, #58, #59)
+# Monitoring : kube-prometheus-stack (#45, #47, #48, #58, #59)
 
 Prometheus collecte les métriques du cluster, des nœuds et de l'application. Alertmanager reçoit les
 alertes de Prometheus. node-exporter tourne sur chaque nœud. Grafana affiche le tout.
@@ -28,6 +28,7 @@ déclare son propre `ServiceMonitor` (#58).
 | `platform/monitoring/manifests/alert-rules.yaml` | règles d'alerte du projet (#59) |
 | `platform/monitoring/manifests/alertmanager-discord.yaml` | routage des alertes vers Discord (#59) |
 | `platform/monitoring/test-alert.sh` | envoie une alerte de test |
+| `platform/monitoring/test-grafana-sso.sh` | teste la connexion à Grafana par Keycloak (#48) |
 
 ## 2. Ce qui est déployé
 
@@ -79,7 +80,33 @@ Le sidecar de Grafana charge toute ConfigMap qui a le label `grafana_dashboard: 
 Pour ajouter un dashboard : l'exporter en JSON depuis Grafana, le poser dans `manifests/dashboards/`, l'ajouter au
 `configMapGenerator` de `manifests/kustomization.yaml`. Les modifications faites dans l'UI ne sont pas gardées.
 
-Compte admin local (en attendant le SSO, #48) : Secret `grafana-admin`, scellé dans
+### Connexion par Keycloak (#48)
+
+Bouton « Sign in with Keycloak » : Grafana envoie sur dex, qui envoie sur Keycloak (realm `kube`). Le rôle vient des
+groupes du jeton :
+
+| Groupe Keycloak | Rôle Grafana |
+|---|---|
+| `kube-admins` | Admin |
+| `kube-devs` | Editor |
+| `kube-viewers` | Viewer |
+| aucun des trois | connexion refusée (`role_attribute_strict`) |
+
+| Réglage | Valeur |
+|---|---|
+| client dex | `grafana`, redirect `https://grafana.<IP>.sslip.io/login/generic_oauth` ([dex.md](dex.md) § 4) |
+| secret du client | Secret `grafana-oauth` (`manifests/grafana-oauth.sealed.yaml`), même valeur que `GRAFANA_CLIENT_SECRET` de dex |
+| `auth_url` (navigateur) | `https://dex.<IP>.sslip.io/auth` |
+| `token_url`, `api_url` (Grafana) | Service `dex.dex.svc.cluster.local:5556` : pas de sortie par Internet, marche aussi en local |
+| `root_url` | `https://grafana.<IP>.sslip.io` |
+
+`root_url` et `auth_url` dépendent du domaine : `values-local.yaml` en local, `valuesObject` de
+`apps/prod/kube-prometheus-stack.yaml` en prod (à mettre à jour avec les autres `a-renseigner.sslip.io`).
+
+Changer le secret du client : `GRAFANA_CLIENT_SECRET=<valeur> ./platform/dex/seal-secrets.sh` puis la même commande
+avec `./platform/monitoring/seal-secrets.sh`.
+
+Compte admin local (secours si dex ou Keycloak est en panne) : Secret `grafana-admin`, scellé dans
 `manifests/grafana-admin.sealed.yaml`.
 
 ```bash
@@ -160,6 +187,7 @@ curl -sk -u admin:<mot de passe> https://grafana.127.0.0.1.sslip.io/api/datasour
 # Alertmanager, Loki, Prometheus
 curl -sk -u admin:<mot de passe> "https://grafana.127.0.0.1.sslip.io/api/search?type=dash-db" | jq -r '.[].title'
 kubectl -n monitoring delete pod -l app.kubernetes.io/name=grafana   # puis relancer la commande : mêmes dashboards
+./platform/monitoring/test-grafana-sso.sh                            # login de demo par Keycloak : rôle Viewer
 ```
 
 Testé sur kind (3 nœuds, cluster recréé avec la nouvelle config) : 27 targets `up` (apiserver, kubelet x3,
@@ -170,7 +198,9 @@ route `grafana`, requête Prometheus OK depuis Grafana (3 replicas de l'applicat
 suppression du pod. Métriques de l'application (#58) : job `kube-app` avec 3 targets `up`, `app_db_up` à 1,
 target Traefik `up`, requêtes par code et latence p95 calculées après un peu de trafic. Alertes (#59) : 8 règles
 chargées sans erreur, route Discord générée sans filtre de namespace, alerte de test reçue au format Discord par un
-faux webhook dans le cluster (titre `[WARNING] AlerteDeTest`, résumé et description). Pas encore testé sur AWS.
+faux webhook dans le cluster (titre `[WARNING] AlerteDeTest`, résumé et description). SSO (#48), avec Keycloak et
+dex sur kind : `test-grafana-sso.sh` passe (redirections, retour dans Grafana, `demo` en Viewer). Pas encore testé
+sur AWS.
 
 ## 8. Dépannage
 
@@ -181,5 +211,8 @@ faux webhook dans le cluster (titre `[WARNING] AlerteDeTest`, résumé et descri
 | Application `OutOfSync` sur les CRDs | `ServerSideApply=true` retiré de l'Application (CRDs trop grosses pour `kubectl apply`) |
 | dashboard absent de Grafana | ConfigMap sans le label `grafana_dashboard: "1"`, ou JSON invalide : `kubectl -n monitoring logs deploy/kube-prometheus-stack-grafana -c grafana-sc-dashboard` |
 | Grafana : `Invalid username or password` avec le compte admin | secret `grafana-admin` changé après le premier démarrage : Grafana garde l'ancien mot de passe jusqu'à la recréation du pod |
+| Grafana : `invalid_grant` ou erreur au retour de dex | `grafana-oauth` différent de `GRAFANA_CLIENT_SECRET` de dex |
+| Grafana : `Unregistered redirect_uri` sur dex | `root_url` ne correspond pas au domaine de dex (`baseDomain`) |
+| Grafana : connexion refusée après Keycloak | compte sans groupe `kube-*` (`role_attribute_strict`) |
 | rien sur Discord | secret `alertmanager-discord` absent ou webhook supprimé : `kubectl -n monitoring logs deploy/kube-prometheus-stack-operator \| grep -i discord`, puis `kubectl -n monitoring logs alertmanager-kube-prometheus-stack-alertmanager-0` |
 | un `ServiceMonitor` n'apparaît pas dans les targets | le Service n'a pas le port nommé dans le `ServiceMonitor`, ou les labels du `selector` ne correspondent pas |

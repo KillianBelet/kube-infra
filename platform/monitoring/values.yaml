@@ -61,12 +61,38 @@ grafana:
         cpu: 100m
         memory: 128Mi
 
+  # Secret du client grafana de dex (#48) : GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+  envFromSecret: grafana-oauth
+
   grafana.ini:
     analytics:
       check_for_updates: false
       reporting_enabled: false
     users:
       default_theme: light
+    # SSO via dex (#48, docs/monitoring.md § 5). root_url et auth_url dépendent du domaine :
+    # values-local.yaml et apps/prod/kube-prometheus-stack.yaml.
+    auth.generic_oauth:
+      enabled: true
+      name: Keycloak
+      client_id: grafana
+      scopes: openid profile email groups
+      use_pkce: true
+      # Grafana appelle dex par son Service (le navigateur, lui, passe par l'URL publique)
+      token_url: http://dex.dex.svc.cluster.local:5556/token
+      api_url: http://dex.dex.svc.cluster.local:5556/userinfo
+      login_attribute_path: name
+      name_attribute_path: name
+      email_attribute_path: email
+      groups_attribute_path: groups
+      # Groupes Keycloak -> rôle Grafana ; sans aucun de ces groupes, connexion refusée
+      role_attribute_path: >-
+        contains(groups[*], 'kube-admins') && 'Admin' ||
+        contains(groups[*], 'kube-devs') && 'Editor' ||
+        contains(groups[*], 'kube-viewers') && 'Viewer'
+      role_attribute_strict: true
+      allow_assign_grafana_admin: false
+      allow_sign_up: true
 
   resources:
     requests:
