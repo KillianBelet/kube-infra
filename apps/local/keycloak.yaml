@@ -22,11 +22,11 @@ spec:
         valuesObject:
           baseDomain: 127.0.0.1.sslip.io
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       ref: values
     # secrets scellés + realm kube
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       path: platform/keycloak/manifests
   destination:
     server: https://kubernetes.default.svc

@@ -20,11 +20,11 @@ spec:
         valueFiles:
           - $values/platform/keycloak/values-db.yaml
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       ref: values
     # identifiants scellés
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       path: platform/keycloak/db
   destination:
     server: https://kubernetes.default.svc

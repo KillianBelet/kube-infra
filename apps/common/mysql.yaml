@@ -21,11 +21,11 @@ spec:
         valueFiles:
           - $values/platform/mysql/values.yaml
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       ref: values
     # Les identifiants scellés (SealedSecret -> Secret mysql-credentials)
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       path: platform/mysql/manifests
   destination:
     server: https://kubernetes.default.svc

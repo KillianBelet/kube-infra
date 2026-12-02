@@ -12,7 +12,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/KillianBelet/kube-infra
-    targetRevision: develop
+    targetRevision: local/killian
     path: platform/ingress
     helm:
       releaseName: kube12-ingress

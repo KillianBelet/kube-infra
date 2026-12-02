@@ -13,7 +13,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/KillianBelet/kube-infra
-    targetRevision: develop
+    targetRevision: local/killian
     # Pas de recurse : les manifests de test (../tests) ne sont jamais déployés.
     path: platform/admission-policies/manifests
   destination:

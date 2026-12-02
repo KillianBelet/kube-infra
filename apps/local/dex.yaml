@@ -20,11 +20,11 @@ spec:
         valueFiles:
           - $values/platform/dex/values.yaml
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       ref: values
     # config (issuer, connecteur Keycloak, clients) + secrets scellés
     - repoURL: https://github.com/KillianBelet/kube-infra
-      targetRevision: develop
+      targetRevision: local/killian
       path: platform/dex/config
       helm:
         releaseName: dex-config
