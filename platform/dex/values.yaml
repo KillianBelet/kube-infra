@@ -24,10 +24,21 @@ podSecurityContext:
 
 securityContext:
   runAsNonRoot: true
+  # UID de l'utilisateur dex de l'image : runAsNonRoot exige un UID numérique
+  runAsUser: 1001
+  runAsGroup: 1001
   readOnlyRootFilesystem: true
   allowPrivilegeEscalation: false
   capabilities:
     drop: ["ALL"]
+
+# dex écrit sa config rendue dans /tmp au démarrage (racine en lecture seule)
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
 
 # Labels et ressources : docs/conventions.md (#80)
 commonLabels:
