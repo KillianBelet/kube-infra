@@ -47,7 +47,13 @@ de Traefik et des issuers (vague 2) ; l'application passe en dernier (vague 3).
 
 Argo CD n'évalue **pas** la santé d'une Application enfant par défaut : sans réglage, la racine passerait à la vague
 suivante sans attendre que la précédente soit `Healthy`. Le réglage est dans `platform/argocd/values.yaml`
-(`configs.cm."resource.customizations.health.argoproj.io_Application"`). Si Argo CD est déjà installé, mettre à jour la release :
+(`configs.cm."resource.customizations.health.argoproj.io_Application"`).
+
+Même fichier, `resource.customizations.health.networking.k8s.io_Ingress` : Argo CD ne considère un Ingress
+`Healthy` que si son statut contient une adresse. Traefik est en NodePort et n'en publie aucune : sans ce réglage,
+l'Application `ingress` reste en `Progressing` et la racine ne lance jamais la vague 3 (dex, kube-app).
+
+Si Argo CD est déjà installé, mettre à jour la release :
 
 ```bash
 helm upgrade argocd argo-cd --repo https://argoproj.github.io/argo-helm --version 10.18.0 \
@@ -140,6 +146,7 @@ Les `targetRevision: develop` (racines et Applications) servent tant que les com
 | `cert-manager` : erreur OCI | vérifier l'accès à `quay.io` depuis le cluster ; version `v1.21.3` avec le `v` |
 | `cert-manager-issuers` : *no matches for kind ClusterIssuer* | CRDs pas encore prêtes : le `retry` réessaie ; sinon vérifier que `cert-manager` est `Healthy` |
 | Les vagues ne s'attendent pas | santé des Applications non activée (§2) : `kubectl -n argocd get cm argocd-cm -o yaml \| grep Application` |
+| `root` bloquée sur *waiting for healthy state of argoproj.io/Application/ingress* | santé des Ingress absente (§2) : mettre à jour la release Argo CD |
 | Un `kubectl edit` reste en place | `selfHeal` absent ou Application en `Unknown` ; `kubectl -n argocd get app <nom> -o yaml \| grep -A3 automated` |
 | Les changements Git tardent | polling 3 min : *Refresh* dans l'UI, ou `kubectl -n argocd annotate app <nom> argocd.argoproj.io/refresh=hard --overwrite` |
 | Ressource en doublon / conflit avec une release `helm` | composant installé à la main : `helm uninstall` d'abord (§3) |
