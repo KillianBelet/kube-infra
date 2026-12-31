@@ -9,6 +9,9 @@
 # Avant de restaurer : sauvegarde de l'état actuel (sauf --no-backup) et confirmation (sauf -y).
 set -euo pipefail
 
+# Git Bash (Windows) transforme /backups en C:/Program Files/Git/backups dans les arguments de kubectl
+export MSYS_NO_PATHCONV=1
+
 NS=database
 POD=mysql-0
 DATABASE=app_database
