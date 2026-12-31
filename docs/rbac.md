@@ -117,6 +117,8 @@ est refusé.
 | dev : créer un RoleBinding dans `app` | refusé |
 | compte sans groupe : lister les pods de `app` | refusé |
 | `test-rbac.sh` avant le déploiement | arrêt immédiat : bindings introuvables |
+| kind 3 nœuds avec Argo CD (chart 10.18.0), Application `rbac` sur cette branche | Synced/Healthy, `test-rbac.sh` 22/22 |
+| `selfHeal` : `kubectl -n app delete rolebinding kube12-devs` | recréé par Argo CD en 2 s |
 | AWS, vrais comptes OIDC (`kubectl auth whoami`, admin et `demo`) | à faire |
 
 ## 6. Choix
