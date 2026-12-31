@@ -123,6 +123,8 @@ de chaque nœud. Les requêtes passent par le proxy de l'apiserver, avec le cont
 | placement | `loki-0` sur kube-3, volume lié ; Alloy sur les 3 nœuds, control plane compris (taint de kind) |
 | `test-logs.sh` | 4/4 : Alloy sur 3 nœuds, Loki prêt, ligne retrouvée, logs des 3 nœuds |
 | Grafana 13.3.4 avec la datasource de la PR #88 (`loki.logging.svc.cluster.local:3100`, uid `loki`) | « Data source successfully connected » ; `{namespace="app"}` renvoie les lignes d'un pod de test dans `app` |
+| kind avec Argo CD (chart 10.18.0), Applications `loki` et `alloy` sur cette branche, `admission-policies` synchronisée avant | les deux Synced/Healthy, `test-logs.sh` 4/4 |
+| `selfHeal` : `kubectl scale sts loki --replicas=0` | remis à 1 par Argo CD ; la ligne de test écrite avant est toujours là au redémarrage |
 | AWS (volume EFS) : `test-logs.sh`, puis `{namespace="app"}` dans Grafana Explore | à faire |
 
 ## 6. Choix
