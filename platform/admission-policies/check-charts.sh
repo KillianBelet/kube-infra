@@ -48,6 +48,10 @@ check keycloak keycloak keycloakx --repo https://codecentric.github.io/helm-char
   -f platform/keycloak/values.yaml --set baseDomain=127.0.0.1.sslip.io
 check dex dex dex --repo https://charts.dexidp.io --version 0.26.0 \
   -f platform/dex/values.yaml
+check loki logging loki --repo https://grafana.github.io/helm-charts --version 7.7.0 \
+  -f platform/loki/values.yaml
+check alloy logging alloy --repo https://grafana.github.io/helm-charts --version 1.16.1 \
+  -f platform/alloy/values.yaml
 
 echo
 if [ "$fails" -eq 0 ]; then echo "Tous les charts sont conformes."; else echo "$fails chart(s) en échec."; exit 1; fi

@@ -30,6 +30,8 @@ reprennent souvent les ressources du conteneur principal.
 | Sauvegarde MySQL (CronJob) | 50m / 64Mi | 500m / 256Mi |
 | Keycloak | 100m / 768Mi | 2 / 1Gi |
 | dex | 10m / 32Mi | 200m / 128Mi |
+| Loki | 100m / 256Mi | 1 / 1Gi |
+| Alloy (et son config-reloader) | 20m / 96Mi (10m / 50Mi) | 500m / 384Mi (100m / 64Mi) |
 
 ## 2. Labels recommandés
 

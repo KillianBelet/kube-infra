@@ -37,6 +37,8 @@ pour lire `platform/<composant>/values.yaml` : les valeurs restent à un seul en
 | `traefik` | 0 | chart `traefik` 42.3.0 | `traefik` |
 | `cert-manager` | 0 | `oci://quay.io/jetstack/charts/cert-manager` v1.21.3 | `cert-manager` |
 | `cert-manager-issuers` | 1 | `platform/cert-manager/issuers/` | `cert-manager` |
+| `loki` | 1 | chart `loki` 7.7.0 ([logs.md](logs.md)) | `logging` |
+| `alloy` | 2 | chart `alloy` 1.16.1 ([logs.md](logs.md)) | `logging` |
 | `ingress` | 2 | `platform/ingress/` (release `kube12-ingress`) | `kube-system` (les Ingress sont créées dans le namespace de chaque route) |
 | `kube-app` | 3 | repo `kube-app`, dossier `deploy/` | `app` |
 

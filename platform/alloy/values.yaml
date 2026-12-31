@@ -1,0 +1,118 @@
+# Alloy (#46) : un pod par nœud, envoie les logs des pods de son nœud à Loki.
+# Chart : alloy 1.16.1 (https://grafana.github.io/helm-charts), Alloy v1.22.1
+# Namespace : logging. Voir docs/logs.md.
+
+alloy:
+  configMap:
+    content: |
+      // Pods du nœud de ce pod Alloy : chaque nœud envoie ses propres logs, sans doublon
+      discovery.kubernetes "pods" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("HOSTNAME")
+        }
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "app"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      // Logs lus par l'API Kubernetes : pas de /var/log du nœud à monter, pas besoin de root
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.write.default.receiver]
+      }
+
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.logging.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+
+  enableReporting: false
+
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    runAsGroup: 473
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+    seccompProfile:
+      type: RuntimeDefault
+
+  # position de lecture de chaque log, gardée tant que le pod vit
+  mounts:
+    extra:
+      - name: storage
+        mountPath: /tmp/alloy
+
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+
+configReloader:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 50Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
+controller:
+  type: daemonset
+  volumes:
+    extra:
+      - name: storage
+        emptyDir: {}
+  # un pod sur chaque nœud, kube-1 compris
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Exists
+      effect: NoSchedule
+
+# Seulement ce que demandent discovery.kubernetes et loki.source.kubernetes.
+# Les règles par défaut du chart donnent aussi la lecture de tous les Secrets.
+rbac:
+  rules:
+    - apiGroups: [""]
+      resources: [pods, pods/log]
+      verbs: [get, list, watch]
+  # le chart refuse une liste vide ici
+  clusterRules:
+    - apiGroups: [""]
+      resources: [namespaces]
+      verbs: [get, list, watch]
+
+crds:
+  create: false
+
+# Labels : le chart pose déjà name et part-of: alloy sur tout (docs/conventions.md, #80)
