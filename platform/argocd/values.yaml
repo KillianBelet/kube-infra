@@ -38,6 +38,14 @@ configs:
         end
       end
       return hs
+    # Traefik est exposé en NodePort : aucun Ingress n'a d'adresse dans son statut, et Argo CD
+    # les laisse en Progressing. L'Application ingress ne serait jamais Healthy, et la racine
+    # bloquerait avant la wave 3 (dex, kube-app).
+    resource.customizations.health.networking.k8s.io_Ingress: |
+      hs = {}
+      hs.status = "Healthy"
+      hs.message = "servi par Traefik (NodePort)"
+      return hs
 
 # Ressources (#80, docs/conventions.md) : requests = usage normal, limits = plafond.
 # Labels : le chart pose déjà app.kubernetes.io/name, part-of: argocd et component.

@@ -132,8 +132,11 @@ Réimport depuis Git : supprimer le realm `kube` dans la console, puis `kubectl 
 Les logs affichent `Realm 'kube' imported` et `test-realm.sh` repasse.
 
 Testé hors cluster avec Keycloak 26.8.1 sur base H2 : import du realm, `test-realm.sh` 9/9, vrai login `demo` sur le
-client dex (`groups=['kube-viewers']`), persistance et réimport, issuer correct derrière un proxy. Pas encore testé sur
-kind ni sur AWS.
+client dex (`groups=['kube-viewers']`), persistance et réimport, issuer correct derrière un proxy.
+
+Sur kind (31/12/2026), déployé par Argo CD depuis `develop` avec des Secrets de test à la place des SealedSecrets
+(sans la clé d'équipe) : `test-realm.sh` 9/9, `http://keycloak.127.0.0.1.sslip.io` redirige en HTTPS, issuer
+`https://keycloak.127.0.0.1.sslip.io/realms/kube`. Pas encore testé sur AWS.
 
 ## 6. Le realm
 
