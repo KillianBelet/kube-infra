@@ -1,0 +1,33 @@
+# Droits par groupe Keycloak (#43). Voir docs/rbac.md.
+# Wave 0 : ne dépend d'aucun composant, les groupes arrivent dans le jeton dex.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: rbac
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/KillianBelet/kube-infra
+    targetRevision: develop
+    path: platform/rbac/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    # namespace du RoleBinding des devs, créé s'il n'existe pas encore (kube-app passe en wave 3)
+    namespace: app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
