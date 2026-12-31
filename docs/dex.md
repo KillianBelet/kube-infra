@@ -139,8 +139,11 @@ kubectl -n dex rollout restart deployment dex
 ```
 
 Validé hors cluster : rendu des deux charts en local et en prod, Secret de config refusé sans `baseDomain`, secrets
-scellés avec le certificat de l'équipe. Sur kind (avec Keycloak) : `test-dex.sh` passe entièrement. Pas encore testé
-sur AWS.
+scellés avec le certificat de l'équipe. Sur kind (avec Keycloak) : `test-dex.sh` passe entièrement.
+
+Le 31/12/2026 sur kind, toute la racine déployée par Argo CD depuis `develop`, avec des Secrets de test à la place
+des SealedSecrets : `test-dex.sh` 7/7. Il a fallu la santé des Ingress dans Argo CD ([gitops.md](gitops.md) § 2),
+sans quoi dex n'était jamais créé. Pas encore testé sur AWS.
 
 ## 6. Choix
 
