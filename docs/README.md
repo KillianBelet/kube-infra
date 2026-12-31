@@ -15,6 +15,7 @@
 | [ingress.md](ingress.md) | hostnames `<service>.<IP>.sslip.io` et Ingress HTTPS de tous les services (chart `platform/ingress`) |
 | [keycloak.md](keycloak.md) | Keycloak : base, secrets, realm `kube`, client dex, tests |
 | [dex.md](dex.md) | dex : issuer OIDC du cluster, connecteur Keycloak, clients, secrets, tests |
+| [logs.md](logs.md) | logs des pods : Alloy sur chaque nœud, Loki, requêtes LogQL, tests |
 
 Chaque composant ajouté au cluster (Traefik, ArgoCD, Keycloak…) a sa page ici :
 ce qu'il fait, comment le déployer, comment vérifier qu'il marche, pannes connues.
