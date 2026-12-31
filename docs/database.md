@@ -290,4 +290,5 @@ après un test, restaurer un dump par son nom plutôt qu'avec `latest`.
 |---|---|
 | `restore.sh` avec un faux `kubectl` (26/11/2026) | dump le plus récent choisi, sauvegarde lancée avant la restauration, nom invalide ou absent refusé, annulation à la confirmation, restauration depuis un fichier local |
 | restauration depuis `mysql-0` sur kind (15/11/2026, § 9) | valeur d'origine retrouvée |
-| `test-restore.sh` sur kind et sur AWS | pas encore lancé |
+| `test-restore.sh` sur kind (31/12/2026), MySQL déployé par Argo CD, Secret de test à la place du SealedSecret | 6/6 ; sous Git Bash, `/backups` était converti en chemin Windows, corrigé dans `restore.sh` |
+| `test-restore.sh` sur AWS | pas encore lancé |
