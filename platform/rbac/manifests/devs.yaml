@@ -1,0 +1,16 @@
+# edit ne donne pas accès aux Roles ni aux RoleBindings : un dev ne peut pas s'ajouter de droits
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kube12-devs
+  namespace: app
+  labels:
+    app.kubernetes.io/name: kube12-devs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: kube-devs

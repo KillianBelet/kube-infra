@@ -114,7 +114,8 @@ kubectl get nodes -L kube12/node
 > puis `wsl --shutdown` dans PowerShell.
 
 **Accès personnel (OIDC, #44)** : une fois dex et l'OIDC de l'apiserver en place, chacun utilise son compte
-Keycloak au lieu du kubeconfig admin. Voir [`docs/kubectl-oidc.md`](docs/kubectl-oidc.md).
+Keycloak au lieu du kubeconfig admin. Voir [`docs/kubectl-oidc.md`](docs/kubectl-oidc.md). Les droits
+dépendent du groupe Keycloak (`kube-admins`, `kube-devs`, `kube-viewers`) : [`docs/rbac.md`](docs/rbac.md).
 
 ```bash
 ansible-playbook -i inventory kubectl-oidc.yml   # installe kubelogin, écrit ~/.kube-12/kubeconfig-oidc

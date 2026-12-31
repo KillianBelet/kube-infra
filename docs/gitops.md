@@ -9,6 +9,7 @@ bootstrap/root-<env>.yaml   (kubectl apply, une fois)
   └─ Application "root"  ──► apps/common/ + apps/<env>/   (repo kube-infra)
         ├─ vague -1 : admission-policies                    ──► platform/admission-policies/manifests/
         ├─ vague 0 : sealed-secrets, traefik, cert-manager      ──► platform/<composant>/values.yaml
+        │            rbac                                       ──► platform/rbac/manifests/
         ├─ vague 1 : cert-manager-issuers                       ──► platform/cert-manager/issuers/
         ├─ vague 2 : ingress                                    ──► platform/ingress/ (chart #71)
         └─ vague 3 : kube-app                                   ──► deploy/ du repo kube-app
@@ -36,6 +37,7 @@ pour lire `platform/<composant>/values.yaml` : les valeurs restent à un seul en
 | `sealed-secrets` | 0 | chart `sealed-secrets` 2.22.0 | `sealed-secrets` |
 | `traefik` | 0 | chart `traefik` 42.3.0 | `traefik` |
 | `cert-manager` | 0 | `oci://quay.io/jetstack/charts/cert-manager` v1.21.3 | `cert-manager` |
+| `rbac` | 0 | `platform/rbac/manifests/` ([rbac.md](rbac.md)) | cluster, et `app` pour les devs |
 | `cert-manager-issuers` | 1 | `platform/cert-manager/issuers/` | `cert-manager` |
 | `ingress` | 2 | `platform/ingress/` (release `kube12-ingress`) | `kube-system` (les Ingress sont créées dans le namespace de chaque route) |
 | `kube-app` | 3 | repo `kube-app`, dossier `deploy/` | `app` |

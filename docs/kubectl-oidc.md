@@ -11,7 +11,7 @@ kubectl ──► kubelogin ──► navigateur : https://dex.<IP>.sslip.io ─
 ```
 
 Dépend de : dex et son client `kubernetes` ([dex.md](dex.md), #41), l'apiserver qui fait confiance
-à dex (#42), les droits par groupe (#43).
+à dex (#42), les droits par groupe ([rbac.md](rbac.md), #43).
 
 ## 1. Prérequis
 
@@ -55,7 +55,7 @@ kubectl auth can-i '*' '*' --all-namespaces        # admin : yes
 | Claim du jeton | Utilisé par l'apiserver comme |
 |---|---|
 | `email` | nom d'utilisateur (`--oidc-username-claim=email`) |
-| `groups` | groupes Kubernetes (`--oidc-groups-claim=groups`), liés aux rôles par le RBAC (#43) |
+| `groups` | groupes Kubernetes (`--oidc-groups-claim=groups`), liés aux rôles par le RBAC ([rbac.md](rbac.md)) |
 
 ## 4. Changer de compte, se déconnecter
 
@@ -90,7 +90,7 @@ doit valoir `oidc_issuer_url`, et `control_plane_oidc_client_id` `oidc_client_id
 | Symptôme | Piste |
 |---|---|
 | `error: You must be logged in to the server (Unauthorized)` | apiserver sans OIDC (#42), ou issuer / client différents de `oidc.yml` |
-| `Forbidden ... User "<login>@kube12.local"` | authentifié, mais pas de droit : groupe Keycloak absent ou RBAC (#43) |
+| `Forbidden ... User "<login>@kube12.local"` | authentifié, mais pas de droit : groupe Keycloak absent ou jeton trop ancien ([rbac.md](rbac.md) § 7) |
 | `x509: certificate signed by unknown authority` (dex) | certificat dex encore en staging : passer la route dex en `letsencrypt-prod` (runbook § 6). Test seulement : `-e oidc_insecure_skip_tls_verify=true` |
 | `Unregistered redirect_uri` | ports 8000 et 18000 occupés : kubelogin n'a pas pu écouter sur un port autorisé par dex |
 | `Invalid client credentials` | secret du client changé dans dex : relancer le playbook |
